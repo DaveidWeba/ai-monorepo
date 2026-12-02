@@ -1,0 +1,5 @@
+{
+  "$schema": "./docs/projects.schema.json",
+  "version": 1,
+  "projects": []
+}
