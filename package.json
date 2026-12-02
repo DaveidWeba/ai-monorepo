@@ -1,0 +1,16 @@
+{
+  "name": "ai-monorepo",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Polyglot monorepo designed for AI coding agents working across multiple projects",
+  "engines": {
+    "node": ">=22.0.0",
+    "pnpm": ">=9.0.0"
+  },
+  "scripts": {
+    "typecheck": "pnpm -r --if-present typecheck",
+    "test": "pnpm -r --if-present test",
+    "lint": "pnpm -r --if-present lint",
+    "build": "pnpm -r --if-present build"
+  }
+}

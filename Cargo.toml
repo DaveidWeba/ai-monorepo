@@ -1,0 +1,10 @@
+[workspace]
+resolver = "2"
+# Rust workspace members are listed explicitly so non-Rust projects under
+# apps/, packages/, and tools/ do not cause Cargo manifest errors.
+# Managed automatically by `just new <category> <name> rust`.
+members = []
+
+[workspace.package]
+edition = "2021"
+license = "MIT"

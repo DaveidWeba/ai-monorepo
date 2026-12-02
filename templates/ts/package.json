@@ -1,0 +1,16 @@
+{
+  "name": "@repo/{{PROJECT_NAME}}",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "{{PROJECT_DESCRIPTION}}",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.ts",
+    "lint": "node --check src/index.ts",
+    "typecheck": "if command -v tsc >/dev/null 2>&1; then tsc --noEmit; else echo 'tsc not installed; skipping typecheck'; fi",
+    "build": "echo 'No build step configured yet'"
+  }
+}

@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ai-monorepo Project Registry",
+  "description": "Machine-readable inventory and dependency graph of projects in ai-monorepo.",
+  "type": "object",
+  "required": ["version", "projects"],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "version": {
+      "type": "integer",
+      "const": 1
+    },
+    "projects": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "path", "category", "stack", "description", "depends_on"],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]*$",
+            "description": "Unique kebab-case project identifier."
+          },
+          "path": {
+            "type": "string",
+            "pattern": "^(apps|packages|tools)/[a-z][a-z0-9-]*$",
+            "description": "Relative path from repository root."
+          },
+          "category": {
+            "type": "string",
+            "enum": ["apps", "packages", "tools"],
+            "description": "Top-level directory classification."
+          },
+          "stack": {
+            "type": "string",
+            "enum": ["ts", "py", "rust", "go"],
+            "description": "Primary language/ecosystem toolchain."
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Concise one-line summary of the project's purpose."
+          },
+          "depends_on": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]*$"
+            },
+            "uniqueItems": true,
+            "description": "Names of other monorepo projects this project depends on."
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "uniqueItems": true,
+            "description": "Optional domain or capability tags for discovery."
+          }
+        }
+      }
+    }
+  }
+}
