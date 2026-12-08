@@ -63,6 +63,80 @@ def run_task_for_project(project: dict, task: str) -> None:
             run_cmd(["go", "vet", "./..."], proj_dir)
         if task == "build":
             run_cmd(["go", "build", "./..."], proj_dir)
+    elif stack == "sh":
+        sh_files = sorted(
+            p
+            for p in proj_dir.rglob("*.sh")
+            if ".git" not in p.parts and ".venv" not in p.parts
+        )
+        if task in ("lint", "check"):
+            for sh_file in sh_files:
+                run_cmd(["bash", "-n", str(sh_file.relative_to(proj_dir))], proj_dir)
+            if shutil.which("shellcheck") and sh_files:
+                run_cmd(
+                    ["shellcheck", "-s", "bash", *[str(p.relative_to(proj_dir)) for p in sh_files]],
+                    proj_dir,
+                )
+        if task in ("test", "check"):
+            tests_dir = proj_dir / "tests"
+            bats_files = sorted(tests_dir.glob("*.bats")) if tests_dir.is_dir() else []
+            sh_tests = sorted(tests_dir.glob("test_*.sh")) if tests_dir.is_dir() else []
+            if bats_files and shutil.which("bats"):
+                run_cmd(["bats", *[str(p.relative_to(proj_dir)) for p in bats_files]], proj_dir)
+            for test_script in sh_tests:
+                run_cmd(["bash", str(test_script.relative_to(proj_dir))], proj_dir)
+        if task == "build" and (proj_dir / "build.sh").is_file():
+            run_cmd(["bash", "build.sh"], proj_dir)
+    elif stack == "ps1":
+        ps_files = sorted(
+            p
+            for p in list(proj_dir.rglob("*.ps1")) + list(proj_dir.rglob("*.psm1"))
+            if ".git" not in p.parts and ".venv" not in p.parts
+        )
+        pwsh = shutil.which("pwsh")
+        if task in ("lint", "check"):
+            for ps_file in ps_files:
+                # Always validate UTF-8 readability even when pwsh is unavailable.
+                ps_file.read_text(encoding="utf-8")
+            if pwsh and ps_files:
+                parse_script = (
+                    "$errors = $null; $tokens = $null; "
+                    "$files = $args; $failed = $false; "
+                    "foreach ($f in $files) { "
+                    "  [void][System.Management.Automation.Language.Parser]::ParseFile("
+                    "    (Resolve-Path $f).Path, [ref]$tokens, [ref]$errors); "
+                    "  if ($errors.Count -gt 0) { "
+                    "    foreach ($e in $errors) { Write-Error \"$f: $e\" }; $failed = $true "
+                    "  } "
+                    "}; if ($failed) { exit 1 }"
+                )
+                run_cmd(
+                    [pwsh, "-NoProfile", "-Command", parse_script, *[str(p.relative_to(proj_dir)) for p in ps_files]],
+                    proj_dir,
+                )
+            elif not pwsh:
+                print(f"  [warn] pwsh not installed; skipped PowerShell AST/ScriptAnalyzer lint for {name}")
+        if task in ("test", "check"):
+            tests_dir = proj_dir / "tests"
+            pester_files = sorted(tests_dir.glob("*.Tests.ps1")) if tests_dir.is_dir() else []
+            if pester_files and pwsh:
+                run_cmd(
+                    [
+                        pwsh,
+                        "-NoProfile",
+                        "-Command",
+                        "if (Get-Module -ListAvailable -Name Pester) { Invoke-Pester -Path tests -CI } "
+                        "else { Write-Warning 'Pester not installed; skipping PowerShell tests.' }",
+                    ],
+                    proj_dir,
+                )
+            elif pester_files and not pwsh:
+                print(f"  [warn] pwsh not installed; skipped Pester tests for {name}")
+        if task == "build" and (proj_dir / "build.ps1").is_file():
+            if pwsh:
+                run_cmd([pwsh, "-NoProfile", "-File", "build.ps1"], proj_dir)
+            else:
+                print(f"  [warn] pwsh not installed; skipped build.ps1 for {name}")
     else:
         raise SystemExit(f"Unsupported stack {stack!r} for project {name!r}")
 

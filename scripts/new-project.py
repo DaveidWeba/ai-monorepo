@@ -15,17 +15,29 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 TEMPLATES_DIR = REPO_ROOT / "templates"
 REGISTRY_PATH = REPO_ROOT / "projects.json"
 
-VALID_CATEGORIES = ("apps", "packages", "tools")
-VALID_STACKS = ("ts", "py", "rust", "go")
+VALID_CATEGORIES = ("apps", "packages", "tools", "automation")
+VALID_PLATFORMS = ("macos", "windows", "linux", "cross-platform")
+VALID_TARGETS = (
+    "apps",
+    "packages",
+    "tools",
+    "automation/macos",
+    "automation/windows",
+    "automation/linux",
+    "automation/cross-platform",
+)
+VALID_STACKS = ("ts", "py", "rust", "go", "sh", "ps1")
 NAME_RE = re.compile(r"^[a-z][a-z0-9-]*$")
 
 
-def render_template(src: Path, dest: Path, replacements: dict[str, str]) -> None:
+def render_template(src: Path, dest: Path, replacements: dict[str, str], *, executable: bool = False) -> None:
     content = src.read_text(encoding="utf-8")
     for key, value in replacements.items():
         content = content.replace(f"{{{{{key}}}}}", value)
     dest.parent.mkdir(parents=True, exist_ok=True)
     dest.write_text(content, encoding="utf-8")
+    if executable:
+        dest.chmod(0o755)
 
 
 def add_toml_member(toml_path: Path, section_header: str, member_path: str) -> None:
@@ -102,7 +114,7 @@ def scaffold_rust(proj_dir: Path, category: str, replacements: dict[str, str]) -
     render_template(tpl / "Cargo.toml", proj_dir / "Cargo.toml", replacements)
     render_template(tpl / "lib.rs", proj_dir / "src" / "lib.rs", replacements)
     entrypoint = "src/lib.rs"
-    if category in ("apps", "tools"):
+    if category in ("apps", "tools", "automation"):
         render_template(tpl / "main.rs", proj_dir / "src" / "main.rs", replacements)
         entrypoint = "src/main.rs (binary) & src/lib.rs (library)"
     add_toml_member(REPO_ROOT / "Cargo.toml", "[workspace]", replacements["PROJECT_PATH"])
@@ -117,7 +129,7 @@ def scaffold_rust(proj_dir: Path, category: str, replacements: dict[str, str]) -
 
 def scaffold_go(proj_dir: Path, category: str, replacements: dict[str, str]) -> dict[str, str]:
     tpl = TEMPLATES_DIR / "go"
-    is_main = category in ("apps", "tools")
+    is_main = category in ("apps", "tools", "automation")
     go_pkg = "main" if is_main else replacements["PACKAGE_NAME"].replace("_", "")
     go_replacements = {**replacements, "GO_PACKAGE": go_pkg}
 
@@ -144,10 +156,56 @@ def scaffold_go(proj_dir: Path, category: str, replacements: dict[str, str]) -> 
     }
 
 
+def scaffold_sh(proj_dir: Path, replacements: dict[str, str]) -> dict[str, str]:
+    tpl = TEMPLATES_DIR / "sh"
+    render_template(tpl / "src" / "main.sh", proj_dir / "src" / "main.sh", replacements, executable=True)
+    render_template(
+        tpl / "tests" / "test_smoke.sh",
+        proj_dir / "tests" / "test_smoke.sh",
+        replacements,
+        executable=True,
+    )
+    render_template(tpl / "gitignore", proj_dir / ".gitignore", replacements)
+    return {
+        "ENTRYPOINT": "src/main.sh",
+        "TESTS_PATH": "tests/test_smoke.sh",
+        "TEST_CMD": f"just project-test {replacements['PROJECT_NAME']}",
+        "LINT_CMD": f"just project-lint {replacements['PROJECT_NAME']}",
+        "BUILD_CMD": f"just project-build {replacements['PROJECT_NAME']}",
+    }
+
+
+def scaffold_ps1(proj_dir: Path, replacements: dict[str, str]) -> dict[str, str]:
+    tpl = TEMPLATES_DIR / "ps1"
+    render_template(tpl / "src" / "main.ps1", proj_dir / "src" / "main.ps1", replacements)
+    render_template(tpl / "tests" / "Smoke.Tests.ps1", proj_dir / "tests" / "Smoke.Tests.ps1", replacements)
+    render_template(tpl / "gitignore", proj_dir / ".gitignore", replacements)
+    return {
+        "ENTRYPOINT": "src/main.ps1",
+        "TESTS_PATH": "tests/Smoke.Tests.ps1",
+        "TEST_CMD": f"just project-test {replacements['PROJECT_NAME']}",
+        "LINT_CMD": f"just project-lint {replacements['PROJECT_NAME']}",
+        "BUILD_CMD": f"just project-build {replacements['PROJECT_NAME']}",
+    }
+
+
+def parse_target(raw_target: str, slug: str) -> tuple[str, str | None, str, str]:
+    """Return `(category, platform, project_name, rel_path)`."""
+    if raw_target.startswith("automation/"):
+        _, platform = raw_target.split("/", 1)
+        if platform not in VALID_PLATFORMS:
+            raise SystemExit(f"Unsupported automation platform {platform!r}; expected one of {VALID_PLATFORMS}")
+        prefix = f"{platform}-"
+        project_name = slug if slug.startswith(prefix) else f"{prefix}{slug}"
+        rel_path = f"automation/{platform}/{slug}"
+        return "automation", platform, project_name, rel_path
+    return raw_target, None, slug, f"{raw_target}/{slug}"
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Scaffold and register a new monorepo project")
-    parser.add_argument("category", choices=VALID_CATEGORIES)
-    parser.add_argument("name", help="Kebab-case project name (e.g. hello-api)")
+    parser.add_argument("category", choices=VALID_TARGETS)
+    parser.add_argument("name", help="Kebab-case project slug (e.g. hello-api or system-maintenance)")
     parser.add_argument("stack", choices=VALID_STACKS)
     parser.add_argument(
         "description",
@@ -162,23 +220,24 @@ def main() -> int:
             f"Invalid project name {args.name!r}: must be lowercase kebab-case matching ^[a-z][a-z0-9-]*$"
         )
 
-    rel_path = f"{args.category}/{args.name}"
+    category, platform, project_name, rel_path = parse_target(args.category, args.name)
     proj_dir = REPO_ROOT / rel_path
     if proj_dir.exists():
         raise SystemExit(f"Directory already exists: {rel_path}")
 
     registry = json.loads(REGISTRY_PATH.read_text(encoding="utf-8"))
-    if any(p["name"] == args.name for p in registry["projects"]):
-        raise SystemExit(f"Project {args.name!r} is already registered in projects.json")
+    if any(p["name"] == project_name for p in registry["projects"]):
+        raise SystemExit(f"Project {project_name!r} is already registered in projects.json")
 
-    description = args.description.strip() or f"{args.name} ({args.stack} project)"
-    package_name = args.name.replace("-", "_")
+    description = args.description.strip() or f"{project_name} ({args.stack} project)"
+    package_name = project_name.replace("-", "_")
 
     replacements = {
-        "PROJECT_NAME": args.name,
+        "PROJECT_NAME": project_name,
         "PACKAGE_NAME": package_name,
         "PROJECT_PATH": rel_path,
-        "PROJECT_CATEGORY": args.category,
+        "PROJECT_CATEGORY": category,
+        "PROJECT_PLATFORM": platform or "none",
         "PROJECT_STACK": args.stack,
         "PROJECT_DESCRIPTION": description,
     }
@@ -188,9 +247,13 @@ def main() -> int:
     elif args.stack == "py":
         meta = scaffold_py(proj_dir, replacements)
     elif args.stack == "rust":
-        meta = scaffold_rust(proj_dir, args.category, replacements)
+        meta = scaffold_rust(proj_dir, category, replacements)
     elif args.stack == "go":
-        meta = scaffold_go(proj_dir, args.category, replacements)
+        meta = scaffold_go(proj_dir, category, replacements)
+    elif args.stack == "sh":
+        meta = scaffold_sh(proj_dir, replacements)
+    elif args.stack == "ps1":
+        meta = scaffold_ps1(proj_dir, replacements)
     else:
         raise SystemExit(f"Unsupported stack: {args.stack}")
 
@@ -200,18 +263,30 @@ def main() -> int:
         {**replacements, **meta},
     )
 
-    registry["projects"].append(
+    entry: dict = {
+        "name": project_name,
+        "path": rel_path,
+        "category": category,
+    }
+    if platform is not None:
+        entry["platform"] = platform
+    entry.update(
         {
-            "name": args.name,
-            "path": rel_path,
-            "category": args.category,
             "stack": args.stack,
             "description": description,
             "depends_on": [],
         }
     )
+    if platform is not None:
+        entry["tags"] = [platform, "rmm"]
+
+    registry["projects"].append(entry)
     registry["projects"].sort(
-        key=lambda p: (VALID_CATEGORIES.index(p["category"]), p["name"])
+        key=lambda p: (
+            VALID_CATEGORIES.index(p["category"]),
+            p.get("platform", ""),
+            p["name"],
+        )
     )
     REGISTRY_PATH.write_text(json.dumps(registry, indent=2) + "\n", encoding="utf-8")
 
@@ -221,8 +296,8 @@ def main() -> int:
         check=True,
     )
 
-    print(f"Created {rel_path} ({args.stack}) and updated workspace + registry.")
-    print(f"Next: run `just setup` (if dependencies need syncing) and `just project-check {args.name}`.")
+    print(f"Created {rel_path} (name={project_name}, stack={args.stack}) and updated workspace + registry.")
+    print(f"Next: run `just setup` (if dependencies need syncing) and `just project-check {project_name}`.")
     return 0
 
 
