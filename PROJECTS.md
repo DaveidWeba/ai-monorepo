@@ -12,4 +12,8 @@ just new <apps|packages|tools|automation/macos|automation/windows|automation/lin
 
 ## Registry
 
-_No projects registered yet._ Run `just new` to scaffold the first project.
+**1** total | py: 1
+
+| Project | Category | Platform | Stack | Depends On | Guide | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| [`macos-system-maintenance`](automation/macos/system-maintenance) | `automation` | `macos` | `py` | — | [AGENTS.md](automation/macos/system-maintenance/AGENTS.md) | Self-contained Datto RMM macOS system cleanup and maintenance script (macOS 11-26, ARM64/Intel) |

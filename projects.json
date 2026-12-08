@@ -1,5 +1,22 @@
 {
   "$schema": "./docs/projects.schema.json",
   "version": 1,
-  "projects": []
+  "projects": [
+    {
+      "name": "macos-system-maintenance",
+      "path": "automation/macos/system-maintenance",
+      "category": "automation",
+      "platform": "macos",
+      "stack": "py",
+      "description": "Self-contained Datto RMM macOS system cleanup and maintenance script (macOS 11-26, ARM64/Intel)",
+      "depends_on": [],
+      "tags": [
+        "macos",
+        "datto-rmm",
+        "maintenance",
+        "bash",
+        "gplv3"
+      ]
+    }
+  ]
 }
