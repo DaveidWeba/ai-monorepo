@@ -26,17 +26,22 @@
           },
           "path": {
             "type": "string",
-            "pattern": "^(apps|packages|tools)/[a-z][a-z0-9-]*$",
+            "pattern": "^((apps|packages|tools)/[a-z][a-z0-9-]*|automation/(macos|windows|linux|cross-platform)/[a-z][a-z0-9-]*)$",
             "description": "Relative path from repository root."
           },
           "category": {
             "type": "string",
-            "enum": ["apps", "packages", "tools"],
+            "enum": ["apps", "packages", "tools", "automation"],
             "description": "Top-level directory classification."
+          },
+          "platform": {
+            "type": "string",
+            "enum": ["macos", "windows", "linux", "cross-platform"],
+            "description": "Target OS platform (required when category is 'automation')."
           },
           "stack": {
             "type": "string",
-            "enum": ["ts", "py", "rust", "go"],
+            "enum": ["ts", "py", "rust", "go", "sh", "ps1"],
             "description": "Primary language/ecosystem toolchain."
           },
           "description": {
@@ -59,9 +64,23 @@
               "type": "string"
             },
             "uniqueItems": true,
-            "description": "Optional domain or capability tags for discovery."
+            "description": "Optional domain or capability tags for discovery (e.g. 'datto-rmm', 'intune')."
           }
-        }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": { "category": { "const": "automation" } },
+              "required": ["category"]
+            },
+            "then": {
+              "required": ["platform"]
+            },
+            "else": {
+              "not": { "required": ["platform"] }
+            }
+          }
+        ]
       }
     }
   }

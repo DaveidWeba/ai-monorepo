@@ -1,0 +1,202 @@
+macos-system-maintenance — Legal Notices, Provenance, and Third-Party Attributions
+==================================================================================
+
+License Notice (GPLv3 §5(b) and §5(c))
+--------------------------------------
+
+`macos-system-maintenance` (including the modular Bash 3.2 runtime sources under
+`src/shell/`, the bundled single-file Datto RMM component scripts
+`dist/datto-rmm-macos-maintenance.sh` and `dist/datto-rmm-macos-maintenance.compact.sh`,
+the generated Datto RMM component specification `dist/datto-rmm-component-spec.json`,
+and the supporting Python build/lint/test tooling under `src/macos_maintenance_rmm/`
+and `tests/`) is licensed as a whole under the GNU General Public License, Version 3
+(or, at your option, any later version).
+
+See `LICENSE` in this directory for the full text of the GNU General Public
+License, Version 3 (GPL-3.0-or-later).
+
+    Copyright (C) 2026 macos-system-maintenance contributors
+    Based on tw93/Mole (https://github.com/tw93/Mole)
+
+    This program is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    This program is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+
+Upstream Base Provenance & Modification Notice (GPLv3 §5(a))
+------------------------------------------------------------
+
+- Upstream Project: tw93/Mole
+- Repository URL:   https://github.com/tw93/Mole
+- Upstream Commit:  bc64b137bc0df71345d4cb058eaf3f0105686d14
+- Upstream License: GNU General Public License v3.0 (GPLv3)
+- Modification Date: 2026-12-08
+
+This work is a modified derivative of `tw93/Mole`, prominently adapted from an
+interactive single-user macOS terminal utility into a headless, multi-user,
+MSP-ready Datto RMM component. Key modifications include:
+
+1. Headless Multi-User Root Execution:
+   - Replaced Mole's interactive single-user CLI guard (`EUID -eq 0` refusal
+     and interactive `sudo` prompts) with headless root execution compatible
+     with Datto RMM (`AEM Agent`).
+   - Added deterministic local user home enumeration (`ALL`, `CONSOLE`, `NONE`,
+     or explicit comma-separated usernames via `dscl` and `stat -f%Su`) and
+     non-interactive user-context delegation (`sudo -n -u "#<uid>"`) for
+     user-owned developer toolchains (`brew`, `xcrun`, `docker`, `npm`, `pip`,
+     `cargo`).
+   - Added fail-closed mutable-ancestor checks, component-by-component symlink
+     traversal (`TOCTOU` escape) prevention, and user-UID ownership checks.
+
+2. Datto RMM Integration & Deterministic Single-File Bundling:
+   - Replaced terminal spinners, ANSI color sequences, and interactive menus
+     with plain-text structured logging (`[UTC] [LEVEL] [SECTION]`),
+     `/Library/Logs/DattoRMM-MacMaintenance/` log persistence (10-file rotation),
+     and atomic single-instance locking (`/var/run/datto-mac-maint.lock`).
+   - Added 23 typed Datto RMM Component Input Variables (`INPUT_VARIABLES`),
+     matching CLI override flags, tiered maintenance profiles (`AuditOnly`,
+     `Conservative`, `Standard`, `Deep`, `Developer`), global runtime budget
+     enforcement (`maxRuntimeSec`), and deterministic exit codes (`0`/`1`/`2`).
+   - Added atomic Datto RMM User-Defined Field (`values.xml`) reporting across
+     slots `2`–`300` via `mktemp` + `mv` with XML escaping and 255-character
+     truncation, while strictly blocking writes to UDF slot `1` (`Custom1`,
+     reserved by Datto Ransomware Detection).
+   - Added Python build and static-analysis tooling (`macos-maint-build`,
+     `macos-maint-lint`) to validate Bash 3.2 compatibility and deterministically
+     bundle `src/shell/[0-9][0-9]_*.sh` into `dist/datto-rmm-macos-maintenance.sh`
+     and `dist/datto-rmm-component-spec.json`.
+
+3. macOS 26 Tahoe & macOS 11 Big Sur Compatibility:
+   - Enforced strict Apple `/bin/bash` 3.2.57 syntax with zero external runtime
+     dependencies and BSD/macOS userland portability (`stat -f`, `mktemp`,
+     `find -P`).
+   - Handled macOS 26 Tahoe removals: replaced `lsregister -kill` with
+     `lsregister -gc`, and probed `periodic` via `command -v` so macOS 26+
+     reports `UNAVAILABLE` cleanly while macOS 11–15 retains stale-log checks.
+   - Supported Apple Silicon (`arm64` native and Rosetta 2 `sysctl.proc_translated`)
+     alongside Intel `x86_64` (`/opt/homebrew` vs `/usr/local`, conditional
+     Rosetta update bundle cleanup).
+   - Added TCC Full Disk Access (`TCC.db`) probing for non-interactive graceful
+     degradation (`SKIPPED [TCC]`) when MDM PPPC has not yet been deployed.
+
+4. Enterprise Safety Hardening:
+   - Added permanent protections for RMM, MDM, and EDR directories and agents
+     (`centrastage`, `datto`, `kaseya`, `aem`, `huntress`, `crowdstrike`,
+     `sentinel`/`sentinelone`, `jamf`, `kandji`, `mosyle`, `munki`,
+     `microsoft.autoupdate`, `defender`/`wdav`, `sophos`, `malwarebytes`,
+     `carbonblack`, `cbdefense`, `okta`, `1password`), active PowerLog
+     databases, and `com.apple.*` system caches/logs.
+   - Added running-process checks, SQLite `-wal`/`-shm` open-handle checks
+     (`lsof`), mounted network volume guards before APFS snapshot thinning,
+     AC power gating for `diskutil verifyVolume`, and VPN interface detection
+     (`utun*`/`ipsec*`/`ppp*`) before DNS cache flushing.
+
+
+Third-Party Attributions (Permissive MIT & Apache-2.0 Patterns)
+---------------------------------------------------------------
+
+In addition to `tw93/Mole`, this project incorporates design patterns, target
+catalog conventions, exclusion strategies, and safety checks adapted from the
+following open-source repositories. Under GPLv3 §5(c), the combined work is
+licensed as a whole under GPLv3; upstream copyright and license notices are
+preserved below.
+
+1. PureMac
+   - Repository: https://github.com/momenbasel/PureMac
+   - License:    MIT License
+   - Copyright:  Copyright (c) 2026 PureMac Contributors
+   - Adapted Patterns:
+     - Symlink-resolved ancestor/descendant overlap exclusion algorithm
+       (`PureMac/Services/CleanupExclusions.swift`).
+     - Exact developer tool cache root safety invariants and boundary rules
+       (`docs/DEV-TOOL-CACHES.md`).
+
+2. Poo
+   - Repository: https://github.com/morajabi/poo
+   - License:    MIT License
+   - Copyright:  Copyright (c) 2026 Mo Rajabi
+   - Adapted Patterns:
+     - Enterprise MDM/EDR and Apple system exclusion conventions and rule
+       taxonomy (`rules/core/macos-system.toml`).
+     - Metal shader, WebKit cache storage, Apple sandboxed container, and
+       Handoff `shared-pasteboard` target definitions and TCC permission gating.
+
+3. mac-cleaner-cli
+   - Repository: https://github.com/guhcostan/mac-cleaner-cli
+   - License:    MIT License
+   - Copyright:  Copyright (c) 2024 (Author: guhcostan)
+   - Adapted Patterns:
+     - Strict `YYYY-MM-DD-HHMMSS` regex validation and diagnostic parsing for
+       `tmutil listlocalsnapshotdates` (`src/maintenance/timemachine.ts`).
+     - Non-interactive `sudo -n` execution guards and timeout-bounded
+       maintenance subprocess wrappers (`src/maintenance/dns-cache.ts`,
+       `src/maintenance/purgeable.ts`).
+
+4. mac-cleanup-py
+   - Repository: https://github.com/mac-cleanup/mac-cleanup-py
+   - License:    Apache License, Version 2.0 (January 2004,
+                 http://www.apache.org/licenses/)
+   - Adapted Patterns:
+     - Modular cleanup categorization for Creative Cloud / Adobe Media Cache,
+       JetBrains logs, and Xcode DerivedData / iOS Device Logs
+       (`mac_cleanup/default_modules.py`), adapted with non-destructive
+       headless RMM safety guards.
+
+5. mac-cleanup-go
+   - Repository: https://github.com/2ykwang/mac-cleanup-go
+   - License:    MIT License
+   - Copyright:  Copyright (c) 2022- Daniel Moran, (Before 2016 - iStrategyLabs, LLC)
+   - Adapted Patterns:
+     - Risk-tiered target categorization (`safe`, `moderate`, `risky` mapped
+       into Datto RMM maintenance profiles) and structured macOS target catalog
+       entries (Saved Application State, incomplete downloads, QuickLook
+       thumbnails, shell history residue, ASL logs) (`internal/config/targets.yaml`).
+
+6. Vervain
+   - Repository: https://github.com/yakupbulbul/Vervain
+   - License:    MIT License
+   - Copyright:  Copyright (c) 2026 Yakup Bülbül
+   - Adapted Patterns:
+     - Static maintenance command catalog (`Vervain/Services/MaintenanceService.swift`)
+       eliminating dynamic `eval` / arbitrary command interpolation and keeping
+       headless maintenance non-disruptive to active desktop sessions.
+
+
+MIT License Permission Notice (Applicable to MIT-Licensed Upstream Patterns)
+----------------------------------------------------------------------------
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+Apache License 2.0 Notice (Applicable to Apache-2.0 Upstream Patterns)
+----------------------------------------------------------------------
+
+Licensed under the Apache License, Version 2.0 (the "License"); you may not
+use this file except in compliance with the License. You may obtain a copy of
+the License at http://www.apache.org/licenses/LICENSE-2.0. Unless required by
+applicable law or agreed to in writing, software distributed under the License
+is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+KIND, either express or implied. See the License for the specific language
+governing permissions and limitations under the License.

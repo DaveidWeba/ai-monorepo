@@ -1,0 +1,203 @@
+{
+  "name": "datto-rmm-macos-maintenance",
+  "display_name": "macOS System Cleanup & Maintenance (Datto RMM)",
+  "version": "1.0.0",
+  "license": "GPL-3.0-or-later",
+  "upstream_base": "tw93/Mole@bc64b137bc0df71345d4cb058eaf3f0105686d14",
+  "script_type": "Shell (Unix, macOS)",
+  "shell": "/bin/bash",
+  "bundle_file": "datto-rmm-macos-maintenance.sh",
+  "compact_bundle_file": "datto-rmm-macos-maintenance.compact.sh",
+  "source_sha256": "2e4b1800e36e484261a5ea0ca674008da273626f3f745fdd430aeab0d8ac4d3b",
+  "target_platforms": [
+    "macOS 26 Tahoe ARM64 (full)",
+    "macOS 11 Big Sur Intel x86_64 (best-effort)"
+  ],
+  "exit_codes": {
+    "0": "Success (maintenance, dry-run, or audit-only completed cleanly)",
+    "1": "Failure (fatal configuration, prerequisite, runtime budget, or command error)",
+    "2": "Warning (non-fatal warnings occurred and failOnWarning=true)"
+  },
+  "input_variables": [
+    {
+      "name": "maintenanceProfile",
+      "type": "Selection",
+      "default": "Conservative",
+      "options": [
+        "AuditOnly",
+        "Conservative",
+        "Standard",
+        "Deep",
+        "Developer"
+      ],
+      "description": "Overall maintenance aggressiveness and cleanup profile."
+    },
+    {
+      "name": "dryRun",
+      "type": "Boolean",
+      "default": false,
+      "description": "Report planned actions and potential savings without modifying files."
+    },
+    {
+      "name": "targetUsers",
+      "type": "String",
+      "default": "ALL",
+      "description": "Target local user homes ('ALL', 'CONSOLE', 'NONE', or comma-separated usernames)."
+    },
+    {
+      "name": "minAgeDays",
+      "type": "String",
+      "default": "7",
+      "description": "Minimum file age in days before cache or log artifacts are removed."
+    },
+    {
+      "name": "cleanSystemCaches",
+      "type": "Selection",
+      "default": "profile",
+      "options": [
+        "profile",
+        "true",
+        "false"
+      ],
+      "description": "Clean system-level caches and temporary files."
+    },
+    {
+      "name": "cleanBrowserCaches",
+      "type": "Selection",
+      "default": "profile",
+      "options": [
+        "profile",
+        "true",
+        "false"
+      ],
+      "description": "Clean Safari, Chrome, Edge, Firefox, and Arc caches."
+    },
+    {
+      "name": "cleanAppCaches",
+      "type": "Selection",
+      "default": "profile",
+      "options": [
+        "profile",
+        "true",
+        "false"
+      ],
+      "description": "Clean third-party application caches and containers."
+    },
+    {
+      "name": "cleanDevCaches",
+      "type": "Selection",
+      "default": "profile",
+      "options": [
+        "profile",
+        "true",
+        "false"
+      ],
+      "description": "Clean Xcode DerivedData, Homebrew, npm, pnpm, pip, uv, and Cargo caches."
+    },
+    {
+      "name": "cleanTrashDays",
+      "type": "String",
+      "default": "0",
+      "description": "Prune Trash items older than N days ('0' disables Trash cleanup)."
+    },
+    {
+      "name": "thinLocalSnapshots",
+      "type": "Selection",
+      "default": "profile",
+      "options": [
+        "profile",
+        "true",
+        "false"
+      ],
+      "description": "Thin APFS local Time Machine snapshots when appropriate."
+    },
+    {
+      "name": "snapshotTargetGB",
+      "type": "String",
+      "default": "10",
+      "description": "Target space in GB to reclaim when thinning APFS local snapshots."
+    },
+    {
+      "name": "flushDnsCache",
+      "type": "Selection",
+      "default": "profile",
+      "options": [
+        "profile",
+        "true",
+        "false"
+      ],
+      "description": "Flush macOS DNS cache via dscacheutil and mDNSResponder."
+    },
+    {
+      "name": "skipDnsOnVpn",
+      "type": "Boolean",
+      "default": true,
+      "description": "Skip DNS cache flush when an active VPN tunnel interface is detected."
+    },
+    {
+      "name": "rebuildCachesAndLs",
+      "type": "Selection",
+      "default": "profile",
+      "options": [
+        "profile",
+        "true",
+        "false"
+      ],
+      "description": "Rebuild macOS system caches and LaunchServices database safely."
+    },
+    {
+      "name": "resetFontCache",
+      "type": "Boolean",
+      "default": false,
+      "description": "Reset macOS font caches via atsutil."
+    },
+    {
+      "name": "verifyDiskVolume",
+      "type": "Boolean",
+      "default": false,
+      "description": "Run non-destructive diskutil verifyVolume on the root volume."
+    },
+    {
+      "name": "purgeMemory",
+      "type": "Boolean",
+      "default": false,
+      "description": "Run macOS purge to reclaim inactive disk cache memory."
+    },
+    {
+      "name": "cleanMacOsInstallers",
+      "type": "Boolean",
+      "default": false,
+      "description": "Remove stale macOS installer bundles under /Applications."
+    },
+    {
+      "name": "customExclusions",
+      "type": "String",
+      "default": "",
+      "description": "Comma-separated or newline-separated path globs to exclude from cleanup."
+    },
+    {
+      "name": "maxRuntimeSec",
+      "type": "String",
+      "default": "900",
+      "description": "Maximum script runtime budget in seconds before graceful termination."
+    },
+    {
+      "name": "udfSlot",
+      "type": "String",
+      "default": "",
+      "description": "Optional Datto RMM UDF slot (2-300; slot 1/Custom1 is reserved)."
+    },
+    {
+      "name": "writeLocalLog",
+      "type": "Boolean",
+      "default": true,
+      "description": "Write detailed execution logs to /Library/Logs/DattoRMM-MacMaintenance/."
+    },
+    {
+      "name": "failOnWarning",
+      "type": "Boolean",
+      "default": false,
+      "description": "Exit with code 2 instead of 0 when non-fatal warnings occur."
+    }
+  ]
+}

@@ -19,9 +19,9 @@ doctor:
 
 # List all registered projects from projects.json
 list:
-    @python3 -c 'import json; ps=json.load(open("projects.json"))["projects"]; print("No projects registered yet." if not ps else "\n".join("%-8s %-24s [%-4s] %s" % (p["category"], p["name"], p["stack"], p["description"]) for p in ps))'
+    @python3 -c 'import json; ps=json.load(open("projects.json"))["projects"]; print("No projects registered yet." if not ps else "\n".join("%-22s %-28s [%-4s] %s" % ((p["category"] + "/" + p["platform"]) if p.get("platform") else p["category"], p["name"], p["stack"], p["description"]) for p in ps))'
 
-# Scaffold and register a new project: just new <apps|packages|tools> <name> <ts|py|rust|go> [description]
+# Scaffold and register a new project: just new <apps|packages|tools|automation/macos|automation/windows|automation/linux|automation/cross-platform> <name> <ts|py|rust|go|sh|ps1> [description]
 new category name stack description="":
     python3 scripts/new-project.py "{{category}}" "{{name}}" "{{stack}}" "{{description}}"
 

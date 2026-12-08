@@ -15,9 +15,10 @@ This repository (`ai-monorepo`) is a polyglot monorepo designed so AI coding age
 
 ```text
 apps/       Deployable apps, services, web frontends, and CLIs
+automation/ Endpoint & RMM automation scripts grouped by OS (macos/, windows/, linux/, cross-platform/)
 packages/   Shared libraries reusable across multiple projects
 tools/      Internal repo scripts, code generators, and agent utilities
-templates/  Starter templates for ts, py, rust, go, and per-project AGENTS.md
+templates/  Starter templates for ts, py, rust, go, sh, ps1, and per-project AGENTS.md
 scripts/    Monorepo bootstrap, scaffolding, registry sync, and affected checks
 docs/       Architecture notes, schemas, and ADRs (docs/decisions/)
 .agents/    Cloud environment bootstrap (environment.json) and reusable skills
@@ -27,10 +28,12 @@ docs/       Architecture notes, schemas, and ADRs (docs/decisions/)
 
 | Stack | Key | Toolchain | Root Workspace Manifest | Registration Mode |
 | --- | --- | --- | --- | --- |
-| TypeScript / Node.js | `ts` | Node 22 + `pnpm` | `package.json`, `pnpm-workspace.yaml` | Auto-discovered (`apps/*`, `packages/*`, `tools/*`) |
+| TypeScript / Node.js | `ts` | Node 22 + `pnpm` | `package.json`, `pnpm-workspace.yaml` | Auto-discovered (`apps/*`, `packages/*`, `tools/*`, `automation/*/*`) |
 | Python | `py` | Python 3.12 + `uv` | `pyproject.toml` | Explicit list in `[tool.uv.workspace].members` |
 | Rust | `rust` | `cargo` / `rustc` | `Cargo.toml` | Explicit list in `[workspace].members` |
 | Go | `go` | `go` 1.24+ | `go.work` | Explicit `use` entries via `go work use` |
+| Shell / Bash | `sh` | `bash` (`bash -n`, `shellcheck`, `bats`) | None (registry-managed) | Explicit entry in `projects.json` |
+| PowerShell | `ps1` | PowerShell 5.1/7+ (`pwsh`, Pester) | None (registry-managed) | Explicit entry in `projects.json` |
 
 > **Important**: `pyproject.toml` and `Cargo.toml` list members explicitly so non-matching polyglot directories never break `uv` or `cargo`. Always use `just new` to create projects so workspace registration and `projects.json` stay in sync.
 
@@ -42,7 +45,7 @@ Run from repository root:
 - `just setup` — idempotently bootstrap tools, workspace dependencies, and registry checks
 - `just doctor` — verify all toolchains and registry consistency
 - `just list` — list registered projects
-- `just new <apps|packages|tools> <name> <ts|py|rust|go> "Description"` — scaffold and register a new project
+- `just new <apps|packages|tools|automation/macos|automation/windows|automation/linux|automation/cross-platform> <name> <ts|py|rust|go|sh|ps1> "Description"` — scaffold and register a new project
 - `just sync-registry` — validate `projects.json` and regenerate `PROJECTS.md`
 - `just affected [base]` — list changed projects and transitive downstream dependents
 - `just check-affected [base]` — run registry check + lint + tests for affected projects

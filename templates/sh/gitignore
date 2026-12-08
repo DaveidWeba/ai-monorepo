@@ -1,0 +1,3 @@
+# Track self-contained RMM dist artifacts inside this project
+!dist/
+!dist/*
